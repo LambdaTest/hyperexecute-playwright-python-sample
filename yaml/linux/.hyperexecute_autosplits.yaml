@@ -10,19 +10,19 @@ maxRetries: 1
 concurrency: 1
 env:
   TARGET_OS: "LINUX"
-cacheKey: '{{ checksum "requirement.txt" }}'
+cacheKey: 'linux-{{ checksum "requirement.txt" }}'
 cacheDirectories:
   - CacheDir
+runtime:
+  - language: python
+    version: "3.11"
+
 pre:
   - pip3 install -r requirement.txt --cache-dir CacheDir
-  - npm install playwright@1.48.0
   - playwright install
 testDiscovery:
   type: raw
   mode: remote
   command: grep -lr 'def' *.py
 testRunnerCommand: python $test
-post:
-  - cat yaml/linux/.hyperexecute_autosplits.yaml
-
 jobLabel: [playwright-Python, linux, autosplit]
