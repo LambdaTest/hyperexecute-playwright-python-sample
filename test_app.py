@@ -55,15 +55,18 @@ def test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_in
     except Exception as err:
         print("Error:: ", err)
         set_test_status(page, "failed", str(err))
-    browser.close()
+        raise
+    finally:
+        browser.close()
 
 def set_test_status(page, status, remark):
     page.evaluate("_ => {}",
-                  "lambdatest_action: {\"action\": \"setTestStatus\", \"arguments\": {\"status\":\"" + status + "\", \"remark\": \"" + remark + "\"}}");
+                  "lambdatest_action: " + json.dumps({"action": "setTestStatus", "arguments": {"status": status, "remark": remark}}))
 
 def clickOnElement(page, name):
     page.locator('[href="/' + name + '"]').first.click()
     sleep(4)
 
-with sync_playwright() as playwright:
-    test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_intro_page(playwright)
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_intro_page(playwright)
