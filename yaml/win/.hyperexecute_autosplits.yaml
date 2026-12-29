@@ -10,22 +10,19 @@ maxRetries: 1
 concurrency: 1
 env:
   TARGET_OS: "Windows 10"
-cacheKey: '{{ checksum "requirement.txt" }}'
+cacheKey: 'win-{{ checksum "requirement.txt" }}'
 cacheDirectories:
   - CacheDir
+runtime:
+  - language: python
+    version: "3.11"
+
 pre:
   - python -m pip install -r requirement.txt --cache-dir CacheDir
-  - npm install playwright@1.48.0
   - playwright install
 testDiscovery:
   type: raw
   mode: remote
   command: grep -lr 'def' *.py
 testRunnerCommand: python $test
-post:
-  - cat yaml/win/.hyperexecute_autosplits.yaml
-
 jobLabel: [playwright-Python, win, autosplit]
-runtime:
-  language: python
-  version: "3.11"
