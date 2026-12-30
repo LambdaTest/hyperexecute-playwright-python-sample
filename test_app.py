@@ -25,10 +25,12 @@ capabilities = {
 def test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_intro_page(playwright):
     playwrightVersion = version("playwright")
     capabilities['LT:Options']['playwrightVersion'] = playwrightVersion
+    capabilities['LT:Options']['playwrightClientVersion'] = playwrightVersion
     lt_cdp_url = 'wss://cdp.lambdatest.com/playwright?capabilities=' + urllib.parse.quote(json.dumps(capabilities))
     browser = playwright.chromium.connect(lt_cdp_url)
-    page = browser.new_page()
+    page = None
     try:
+        page = browser.new_page()
         timeout = 30000
         page.set_default_navigation_timeout(timeout)
         page.set_viewport_size({"width": 1600, "height": 1200})
@@ -37,33 +39,47 @@ def test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_in
         get_started = page.locator("text=Get Started")
         expect(get_started).to_have_attribute("href", "/docs/intro")
         get_started.click()
-        expect(page).to_have_url(re.compile(".*intro"))
+        page.wait_for_url(re.compile(".*intro"))
         sleep(2)
         #Lambdatest sample app test
-        page.goto('https://ltqa-frontend.lambdatestinternal.com/sample-todo-app/')
-        page.locator('body > div > div > div > ul > li:nth-child(1) > input').click()
-        page.locator('body > div > div > div > ul > li:nth-child(2) > input').click()
-        page.locator('body > div > div > div > ul > li:nth-child(3) > input').click()
-        page.locator('body > div > div > div > ul > li:nth-child(4) > input').click()
-        page.locator('body > div > div > div > ul > li:nth-child(5) > input').click()
+        page.goto('https://www.testmuai.com/selenium-playground/todo-app/')
+        # The page is server-rendered: clicks made before React hydrates it are discarded.
+        page.wait_for_function(
+            "Object.keys(document.getElementById('addbutton') || {}).some(k => k.startsWith('__reactProps'))")
+        page.locator("input[name='li1']").click()
+        page.locator("input[name='li2']").click()
+        page.locator("input[name='li3']").click()
+        page.locator("input[name='li4']").click()
+        page.locator("input[name='li5']").click()
         page.locator('#sampletodotext').fill('Hypertest LambdaTest')
         page.locator('#addbutton').click()
-        page.locator('body > div > div > div > ul > li:nth-child(6) > input').click()
+        page.locator("input[name='li6']").click()
         page.locator('#sampletodotext').fill('Hypertest LambdaTest')
         page.locator('#addbutton').click()
-        page.locator('body > div > div > div > ul > li:nth-child(7) > input').click()
+        page.locator("input[name='li7']").click()
+        expect(page.locator("li.todo-item")).to_have_count(7)
+        for number in range(1, 8):
+            assert page.locator(f"input[name='li{number}']").is_checked(), f"li{number} is not checked"
+        set_test_status(page, "passed", "All to-do items added and checked")
     except Exception as err:
         print("Error:: ", err)
-        set_test_status(page, "failed", str(err))
-    browser.close()
+        if page:
+            try:
+                set_test_status(page, "failed", str(err))
+            except Exception as status_err:
+                print("Could not report the status:: ", status_err)
+        raise
+    finally:
+        browser.close()
 
 def set_test_status(page, status, remark):
     page.evaluate("_ => {}",
-                  "lambdatest_action: {\"action\": \"setTestStatus\", \"arguments\": {\"status\":\"" + status + "\", \"remark\": \"" + remark + "\"}}");
+                  "lambdatest_action: " + json.dumps({"action": "setTestStatus", "arguments": {"status": status, "remark": remark}}))
 
 def clickOnElement(page, name):
     page.locator('[href="/' + name + '"]').first.click()
     sleep(4)
 
-with sync_playwright() as playwright:
-    test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_intro_page(playwright)
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        test_homepage_has_Playwright_in_title_and_get_started_link_linking_to_the_intro_page(playwright)

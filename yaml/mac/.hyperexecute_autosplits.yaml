@@ -10,17 +10,21 @@ maxRetries: 1
 concurrency: 1
 env:
   TARGET_OS: "MacOS Catalina"
-cacheKey: '{{ checksum "requirement.txt" }}'
+cacheKey: 'mac-{{ checksum "requirement.txt" }}'
 cacheDirectories:
   - CacheDir
+runtime:
+  - language: python
+    version: "3.11"
+
 pre:
-  - pip install -r requirement.txt --cache-dir CacheDir
-  - npm install playwright@1.48.0
-  - python -m playwright install
+  - pip3 install -r requirement.txt --cache-dir CacheDir
+  - python3 -m playwright install
+  - npm install playwright@1.48.0 --save-exact
 testDiscovery:
   type: raw
   mode: remote
   command: grep -lr 'def' *.py
-testRunnerCommand: python $test
+testRunnerCommand: python3 $test
 
 jobLabel: [playwright-Python, mac, autosplit]

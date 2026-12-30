@@ -1,2 +1,2 @@
 playwright==1.48.0
-pytest-playwright
+pytest-playwright==0.5.2
