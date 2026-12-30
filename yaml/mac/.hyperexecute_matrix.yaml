@@ -14,6 +14,7 @@ runtime:
 pre:
   - pip3 install -r requirement.txt --cache-dir CacheDir
   - python3 -m playwright install
+  - npm install playwright@1.48.0 --save-exact
 cacheKey: 'mac-{{ checksum "requirement.txt" }}'
 cacheDirectories:
   - CacheDir
